@@ -1,0 +1,8 @@
+<!DOCTYPE html><meta charset="utf-8"><title>checker</title><body><script>
+/* loads the site's scripts one at a time, retrying a dropped file, then runs the checks. Not published. */
+(async () => { const h = await (await fetch('index.html?' + Date.now())).text(), S = [...h.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]).filter(s => !/app\.js|exam\/ui|store/.test(s)).concat('_test.js');
+document.body.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="style.css">');
+for (const s of S) for (let k = 0; k < 4; k++) if (await new Promise(r => { const e = document.createElement('script'); e.src = s + '?' + Date.now(); e.onload = () => r(1); e.onerror = () => r(0); document.body.append(e); })) break;
+window.finishCovers && finishCovers(); window.ready = 1; })(); window.addEventListener('error', e => (window.errs ||= []).push(e.message + ' ' + (e.filename || '').split('/').pop().split('?')[0] + ':' + e.lineno));
+window.go = async only => { while (!window.ready) await new Promise(r => setTimeout(r, 100)); const o = runTests(only); return JSON.stringify({ errs: window.errs, ...o }, null, 1); };
+</script>

@@ -1,0 +1,26 @@
+/* Multiple-choice bank. Each question is a block of lines: skill (and @figure), question, right answer, four wrong answers, reason.
+   Numbers are listed in order, as on the exam. Other answers are shuffled the same way each time. */
+{
+const B = window.BANK = {}, num = t => { const m = /^[−-]?\$?([\d,.]+)( (?:billion|million|units|percent|dollars|euros|pesos|workers|years))?%?$/.exec(t.replace(/^−\$/, '−')); return m ? (/^[−-]/.test(t) ? -1 : 1) * m[1].replace(/,/g, '') : null; };
+window.QFIG = {};
+window.BANKS = (subj, pre, txt) => txt.trim().split(/\n\s*\n/).forEach((b, i) => { const L = b.trim().split('\n').map(x => x.trim()), [sk, fg] = L[0].split(' @'), sh = PLAN.find(p => p.id === sk), id = pre + String(i + 1).padStart(3, '0'), o = L.slice(2, 7), v = o.map(num), sorted = v.every(x => x != null); let h = 5; for (const c of L[1] + id) h = Math.imul(h, 33) + c.charCodeAt(0) | 0;
+  const k = sorted ? [0, 1, 2, 3, 4].sort((a, c) => v[a] - v[c]) : E.rng(Math.abs(h)).shuffle([0, 1, 2, 3, 4]);
+  B[id] = { id, subj, unit: sh.shared || sh.subj !== subj ? 1 : sh.unit, skill: sk, lines: L.length, g: () => ({ prompt: L[1].replace(/\\n/g, '\n'), opts: k.map(j => o[j]), ans: k.indexOf(0), why: ['', '', '', '', ''], sol: L[7] || '', ...(fg ? { fig: ['graph', { g: QFIG[fg], h: 280 }] } : {}) }) }; });
+const sd = (c = {}, o = {}) => ({ x: 'Quantity', y: 'Price', xr: [0, 100], yr: [0, 12], c: { D: { k: 'D', pts: [[0, 10], [90, 1]], lab: 'D' }, S: { k: 'S', pts: [[0, 2], [84, 10.4]], lab: 'S' }, ...c }, ...o });
+Object.assign(QFIG, {
+  sd: sd({}, { tx: [20, 40, 60, 80], ty: [2, 4, 6, 8, 10], pre: '$' }),
+  tax: sd({ T: { k: 'S', pts: [[0, 6], [58, 11.8]], dash: 1, w: 3, lab: 'S + tax' } }, { tx: [20, 40], ty: [2, 4, 6, 8, 10], pre: '$' }),
+  areas: sd({}, { ty: [[8, 'P_1'], [6, 'P_2'], [4, 'P_3']].map(([v, t]) => [v, t.replace('_', '')]), areas: [{ k: 'D', p: [[0, 10], [20, 8], [0, 8]], lab: 'A' }, { k: 'P', p: [[0, 8], [20, 8], [20, 6], [0, 6]], lab: 'B' }, { k: 'M', p: [[20, 8], [40, 6], [20, 6]], lab: 'C' }, { k: 'P', p: [[0, 6], [20, 6], [20, 4], [0, 4]], lab: 'F' }, { k: 'M', p: [[20, 6], [40, 6], [20, 4]], lab: 'G' }, { k: 'S', p: [[0, 4], [20, 4], [0, 2]], lab: 'H' }] }),
+  world: sd({ W: { k: 'P', hz: 4, r: [0, 94], w: 3, lab: 'world price' }, T: { k: 'M', hz: 5, r: [0, 94], w: 3, lab: 'with tariff' } }, { tx: [20, 30, 50, 60], ty: [4, 5, 6], pre: '$' }),
+  ppc: { x: 'Computers', y: 'Wheat', xr: [0, 13], yr: [0, 13], c: { P: { k: 'W', f: x => x >= 10 ? 0 : Math.sqrt(100 - x * x), r: [0, 10] } }, pts: [{ x: 6, y: 8, lab: 'R', drop: 0 }, { x: 8, y: 6, lab: 'S', drop: 0 }, { x: 4, y: 4, lab: 'T', drop: 0 }, { x: 10, y: 9, lab: 'U', drop: 0 }] },
+  firm: { x: 'Quantity', y: 'Price, cost', xr: [0, 12], yr: [0, 24], tx: [2, 4, 6, 8, 10], ty: [4, 8, 12, 16, 20], pre: '$', c: { MC: { k: 'S', f: q => 2 * q - 4, r: [2.5, 11.5], lab: 'MC' }, ATC: { k: 'A', f: q => q - 4 + 64 / q, r: [3, 11.8], lab: 'ATC' }, AVC: { k: 'W', f: q => q - 4 + 16 / q, r: [1.4, 11.8], lab: 'AVC' } } },
+  mono: { x: 'Quantity', y: 'Price, cost', xr: [0, 21], yr: [0, 22], tx: [3, 6, 9, 12, 15, 18], ty: [2, 5, 8, 11, 14, 17, 20], pre: '$', c: { D: { k: 'D', pts: [[0, 20], [20, 0]], lab: 'D' }, MR: { k: 'M', pts: [[0, 20], [10, 0]], lab: 'MR' }, MC: { k: 'S', pts: [[0, 2], [16, 18]], lab: 'MC' } } },
+  monop: { x: 'Workers', y: 'Wage', xr: [0, 14], yr: [0, 30], tx: [2, 4, 6, 8, 10, 12], ty: [4, 8, 10, 12, 16, 20, 24], pre: '$', c: { D: { k: 'D', pts: [[0, 28], [13.5, 1]], lab: 'MRP' }, S: { k: 'S', pts: [[0, 4], [13.5, 17.5]], lab: 'S' }, M: { k: 'M', pts: [[0, 4], [12.5, 29]], lab: 'MRC' } } },
+  ext: { x: 'Quantity', y: 'Price, cost, benefit', xr: [0, 21], yr: [0, 26], tx: [3, 6, 9, 12, 15], ty: [2, 8, 11, 14, 17, 20], pre: '$', c: { D: { k: 'D', pts: [[0, 20], [19, 1]], lab: 'MPB = MSB' }, S: { k: 'S', pts: [[0, 2], [17, 19]], lab: 'MPC' }, X: { k: 'M', pts: [[0, 8], [17, 25]], lab: 'MSC' } } },
+  adas: { x: 'Real GDP', y: 'Price level', xr: [0, 100], yr: [0, 100], c: { AD: { k: 'D', pts: [[2, 78], [66, 14]], lab: 'AD' }, SRAS: { k: 'S', pts: [[14, 14], [86, 86]], lab: 'SRAS' }, LRAS: { k: 'P', v: 60, lab: 'LRAS' } }, pts: [{ x: 40, y: 40, k: 'W', yl: 'PL', xl: 'Y' }] },
+  phil: { x: 'Unemployment (%)', y: 'Inflation (%)', xr: [0, 12], yr: [0, 12], tx: [2, 5, 8], ty: [2, 5, 8], c: { S: { k: 'S', pts: [[1, 9], [9.5, .5]], lab: 'SRPC' }, L: { k: 'P', v: 5, lab: 'LRPC' } }, pts: [{ x: 2, y: 8, lab: 'A', drop: 0 }, { x: 5, y: 5, lab: 'B', drop: 0 }, { x: 8, y: 2, lab: 'C', drop: 0 }, { x: 8, y: 8, lab: 'F', drop: 0 }] },
+  lf: { x: 'Loanable funds', y: 'Real interest rate', xr: [0, 100], yr: [0, 10], ty: [3, 5, 7], post: '%', c: { D: { k: 'D', pts: [[14, 8.6], [86, 1.4]], lab: 'D' }, S: { k: 'S', pts: [[14, 1.4], [86, 8.6]], lab: 'S' } }, pts: [{ x: 50, y: 5 }] },
+  res: { x: 'Quantity of reserves', y: 'Policy rate', xr: [0, 100], yr: [0, 9], ty: [4, 6], post: '%', c: { D: { k: 'D', pts: [[2, 6], [18, 6], [48, 4], [96, 4]], lab: 'demand' }, S: { k: 'S', v: 72, lab: 'supply' } }, pts: [{ x: 72, y: 4 }] },
+  fx: { x: 'Quantity of dollars', y: 'Yen per dollar', xr: [0, 100], yr: [0, 200], ty: [60, 100, 140], c: { D: { k: 'D', pts: [[14, 172], [86, 28]], lab: 'D' }, S: { k: 'S', pts: [[14, 28], [86, 172]], lab: 'S' } }, pts: [{ x: 50, y: 100 }] }
+});
+}

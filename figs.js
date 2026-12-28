@@ -1,0 +1,19 @@
+/* Figures that aren't plain graphs. Each one is FIGS[name](host, options). */
+{
+const { live, f1, usd, clamp } = KIT;
+/* sort things into groups. o: bins [names], items [[text, bin number, why]] */
+FIGS.sort = (h, o) => live(h, { state: { i: 0, last: -1, got: '', ok: 0 }, html: s => { const it = o.items[s.i];
+    return `<p class="chalk" style="font-size:19px;color:#dfe9e3">${s.i < o.items.length ? `${s.i + 1} of ${o.items.length}` : 'All sorted'}</p>` + (it ? `<p class="chalk" style="font-size:27px;line-height:1.2;min-height:2.4em">${E.mi(it[0])}</p><div class="r">${o.bins.map((b, j) => `<button type="button" class="cell" data-f="${j}">${b}</button>`).join('')}</div>` : `<p class="chalk" style="font-size:27px;min-height:2.4em">${s.ok} of ${o.items.length} right the first time.</p><div class="r"><button type="button" class="cell" data-f="x">Go again</button></div>`); },
+  tap: (s, k) => { if (k === 'x') return Object.assign(s, { i: 0, last: -1, got: '', ok: 0, miss: 0 }); const it = o.items[s.i], right = it[1] === +k; s.got = right; s.last = s.i; if (right) { if (!s.miss) s.ok++; s.miss = 0; s.i++; } else s.miss = 1; },
+  read: s => s.last < 0 ? (o.say || 'Tap the group it belongs to.') : s.got ? `**${o.bins[o.items[s.last][1]]}.** ${o.items[s.last][2]}` : `Not that one. ${o.hint || 'Look at what is being used, and who decides.'}` });
+
+/* two people, two straight frontiers, and a trade between them. A and B: { n: name, x: most of good 1, y: most of good 2 } */
+FIGS.trade = (h, o) => { const { A, B, gx, gy } = o; return live(h, { alt: `Production possibilities of ${A.n} and ${B.n}, with consumption after trade`, state: { q: 0, t: o.t }, h: w => w < 420 ? 262 : 300,
+  ctl: [{ k: 'q', c: 'P', label: `${gx} that ${A.n} sells`, min: 0, max: o.max, step: o.sq || 1 }, { k: 't', c: 'W', label: `Price of one ${o.g1}, in ${gy.toLowerCase()}`, min: o.tr[0], max: o.tr[1], step: o.st || .25 }],
+  g: s => { const M = Math.max(A.x, B.x) * 1.12, N = Math.max(A.y, B.y) * 1.12, one = (P, x, y, me) => ({ title: P.n, x: gx, y: gy, xr: [0, M], yr: [0, N], tx: [P.x], ty: [P.y], c: { p: { k: 'W', pts: [[0, P.y], [P.x, 0]] } }, pts: [{ x: me[0], y: me[1], k: 'D', lab: 'makes', drop: 0 }, s.q ? { x, y, k: 'P', lab: 'gets' } : null] });
+    return [one(A, A.x - s.q, s.q * s.t, [A.x, 0]), one(B, s.q, B.y - s.q * s.t, [0, B.y])]; },
+  read: s => { const a = A.y / A.x, b = B.y / B.x, pa = s.q * s.t - A.y * (1 - (A.x - s.q) / A.x), pb = (B.y - s.q * s.t) - B.y * (1 - s.q / B.x); return !s.q ? `Each makes only the good they give up less for. Now let them trade.` : s.t < a ? `At ${f1(s.t, 2)}, ${A.n} is paid less than it costs to make one (${f1(a, 2)}). **${A.n} would refuse.**` : s.t > b ? `At ${f1(s.t, 2)}, ${B.n} pays more than making one at home (${f1(b, 2)}). **${B.n} would refuse.**` : `${A.n} ends up **${f1(Math.max(0, pa), 1)}** ${gy.toLowerCase()} beyond the frontier, and ${B.n} **${f1(Math.max(0, pb), 1)}** beyond. Any price between ${f1(a, 2)} and ${f1(b, 2)} helps both.`; } }); };
+
+/* stacked bars with labels: o.f(state) gives [[name, value, colour letter], ...] */
+FIGS.bars = (h, o) => live(h, { ...o, draw: (s, w, H) => { const B = o.f(s), lo = Math.min(0, ...B.map(b => b[1])), m = o.max || Math.max(...B.map(b => b[1]), 1), min = o.min ?? lo, T = 30, Y = v => H - 34 - (v - min) / (m - min) * (H - 34 - T), W = (w - 20) / B.length; return B.map(([n, v, k], i) => { const y0 = Y(0), y1 = Y(v), x = 10 + i * W + W * .16; return `<rect class="f${k}" opacity=".85" x="${x}" y="${Math.min(y0, y1)}" width="${W * .68}" height="${Math.max(1, Math.abs(y1 - y0))}"/>` + KIT.text(x + W * .34, v >= 0 ? y1 - 7 : y1 + 19, (o.fmt || (v => usd(v)))(v), k, 'middle', 20) + KIT.text(x + W * .34, H - 8, n, 'W', 'middle', w < 420 ? 15 : 18); }).join('') + KIT.chalk(`M8 ${Y(0)}H${w - 8}`, 'W', 3); } });
+}
