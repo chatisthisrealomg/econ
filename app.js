@@ -4,7 +4,7 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const main = $('#main'), { md, mi, esc } = E;
 const L = id => LESSONS.find(l => l.id === id), byDay = (d, s) => LESSONS.filter(l => l.day === d && l.subj === s), SETS = window.SETS || [], setsBy = (d, s) => SETS.filter(x => x.day === d && x.subj === s), href = l => (l.set ? '#set-' : '#lesson-') + l.id;
 const SUBJ = { micro: 'Micro', macro: 'Macro' }, SJ = ['micro', 'macro'], subjOf = l => l.shared ? 'Micro and Macro' : SUBJ[l.subj];
-let CAL = null, DAYS = {}, today = E.day(), touched = false, AI = null, DL = null;
+let CAL = null, DAYS = {}, today = E.day(), touched = false, AI = null, DL = window.claude && claude.use ? null : { save: async ({ filename, data }) => { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.href = u; a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); } };
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 const fmt = (d, o) => E.date(d).toLocaleDateString('en-US', o || { weekday: 'long', month: 'long', day: 'numeric' }), short = d => fmt(d, { month: 'short', day: 'numeric' });
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
